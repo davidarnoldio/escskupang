@@ -209,6 +209,13 @@
                                                 🪪
                                             </a>
 
+                                            <!-- Rekam Wajah Guru -->
+                                            <a href="{{ route('face.enrollment', ['type' => 'teacher', 'id' => $teacher->id]) }}"
+                                                class="p-1.5 shrink-0 {{ $teacher->hasRegisteredFace() ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900' : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-900' }} rounded-xl transition"
+                                                title="{{ $teacher->hasRegisteredFace() ? 'Wajah Terdaftar (Klik untuk perbarui)' : 'Daftarkan Wajah Guru' }}">
+                                                🧬
+                                            </a>
+
                                             <!-- Edit Guru -->
                                             <a href="{{ route('teachers.edit', $teacher) }}"
                                                 class="p-1.5 shrink-0 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl transition"

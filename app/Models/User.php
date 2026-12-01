@@ -4,15 +4,19 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Crypt;
 
 #[Fillable([
     'name', 'email', 'password', 'plain_password', 'role', 'is_active', 'student_id', 'assigned_class',
+    'face_descriptor', 'face_registered_at',
     'nik', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'nama_ibu_kandung',
     'alamat', 'rt', 'rw', 'dusun', 'desa_kelurahan', 'kecamatan', 'lintang', 'bujur', 'kode_pos',
     'status_kepegawaian', 'niy_nigk', 'nuptk', 'sk_pengangkatan', 'tmt_pengangkatan', 'lembaga_pengangkat',
@@ -137,6 +141,44 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'face_descriptor' => 'array',
+            'face_registered_at' => 'datetime',
         ];
+    }
+
+    public function hasRegisteredFace(): bool
+    {
+        return is_array($this->face_descriptor) && count($this->face_descriptor) > 0;
+    }
+
+    /**
+     * Transparently encrypt/decrypt plain_password at rest (Option B).
+     * Gracefully falls back if a legacy unencrypted value is encountered.
+     */
+    protected function plainPassword(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value): ?string {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                try {
+                    return Crypt::decryptString($value);
+                } catch (DecryptException) {
+                    return $value;
+                }
+            },
+            set: function (?string $value): ?string {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                try {
+                    Crypt::decryptString($value);
+                    return $value;
+                } catch (DecryptException) {
+                    return Crypt::encryptString($value);
+                }
+            }
+        );
     }
 }

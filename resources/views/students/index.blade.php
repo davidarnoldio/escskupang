@@ -218,6 +218,9 @@
                                     </button>
 
                                     @if(Auth::user() && Auth::user()->isAdmin())
+                                        <a href="{{ route('face.enrollment', ['type' => 'student', 'id' => $student->id]) }}" class="inline-flex items-center gap-1 px-2.5 py-1.5 {{ $student->hasRegisteredFace() ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200' }} border rounded-xl text-xs font-bold transition" title="{{ $student->hasRegisteredFace() ? 'Wajah sudah terdaftar (Klik untuk perbarui)' : 'Daftarkan wajah untuk Mode Hybrid' }}">
+                                            🧬 {{ $student->hasRegisteredFace() ? 'Wajah ✓' : 'Wajah' }}
+                                        </a>
                                         <button type="button" @click="openGraduateModal({{ json_encode($student) }})" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition cursor-pointer" title="Luluskan siswa dan pindahkan ke data alumni">
                                             🎓 Luluskan
                                         </button>

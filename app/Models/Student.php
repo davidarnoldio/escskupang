@@ -47,6 +47,8 @@ class Student extends Model
         'alamat',
         'telepon',
         'foto',
+        'face_descriptor',
+        'face_registered_at',
         'is_abk',
         'kategori_prestasi',
         'keterangan_prestasi',
@@ -78,6 +80,8 @@ class Student extends Model
         'tanggal_lahir' => 'date',
         'tanggal_lulus' => 'date',
         'tinggi_badan' => 'integer',
+        'face_descriptor' => 'array',
+        'face_registered_at' => 'datetime',
         'berat_badan' => 'integer',
         'lingkar_kepala' => 'integer',
         'jumlah_saudara_kandung' => 'integer',
@@ -118,6 +122,11 @@ class Student extends Model
         return static::formatClass($this->kelas);
     }
 
+
+    public function hasRegisteredFace(): bool
+    {
+        return is_array($this->face_descriptor) && count($this->face_descriptor) > 0;
+    }
 
     /**
      * Backward-compatibility accessor for NIS -> NISN.

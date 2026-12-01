@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Student;
+use App\Services\AttendanceRuleService;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public function __construct(
+        protected AttendanceRuleService $attendanceRules
+    ) {}
     /**
      * Display the main application dashboard with attendance stats and charts.
      */
@@ -51,11 +55,7 @@ class DashboardController extends Controller
 
         foreach ($todayAttendances as $att) {
             if ($att->status === 'hadir') {
-                $isLate = $att->student && !$att->student->is_abk && (
-                    (!empty($att->jam_masuk) && substr($att->jam_masuk, 0, 5) > $jamTerlambatReguler)
-                    || str_contains(strtolower($att->keterangan ?? ''), 'terlambat')
-                );
-                if ($isLate) {
+                if ($this->attendanceRules->isStudentLate($att->student, $att->jam_masuk, $att->keterangan, $jamTerlambatReguler)) {
                     $terlambatHariIni++;
                 } else {
                     $hadirHariIni++;
