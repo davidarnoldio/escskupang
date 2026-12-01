@@ -24,19 +24,35 @@
             
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
-                <!-- Scanner Card (Camera & Manual Input) -->
+                <!-- Scanner Card (Hardware Barcode / Taffware & Camera) -->
                 <div class="lg:col-span-2 space-y-6">
                     <div class="bg-white p-6 rounded-3xl shadow-xs border border-slate-200/80">
-                        <div class="flex items-center justify-between mb-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                             <div>
                                 <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
-                                    <span>Kamera Scanner Terpadu</span>
+                                    <span class="w-2.5 h-2.5 rounded-full animate-pulse" :class="inputSource === 'hardware' ? (scannerFocused ? 'bg-emerald-500' : 'bg-amber-500') : (cameraActive ? 'bg-emerald-500' : 'bg-red-600')"></span>
+                                    <span x-text="inputSource === 'hardware' ? 'Terminal Barcode Scanner (Taffware / HP Keyboard)' : 'Kamera Scanner Terpadu'"></span>
                                 </h3>
-                                <p class="text-xs text-slate-400 font-medium mt-0.5">Arahkan QR Code Kartu Pelajar Siswa atau Kartu Guru</p>
+                                <p class="text-xs text-slate-400 font-medium mt-0.5">Mendukung Taffware Desktop Scanner, HP Android (Barcode-to-PC), maupun Kamera Langsung</p>
                             </div>
-                            <button @click="toggleCamera()" type="button" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-black rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+                            <button x-show="inputSource === 'camera'" @click="toggleCamera()" type="button" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-black rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm self-start sm:self-auto">
                                 <span x-text="cameraActive ? '⏹ Matikan Kamera' : '🎥 Aktifkan Kamera'"></span>
+                            </button>
+                        </div>
+
+                        <!-- Input Source Tabs: Taffware / Barcode-to-PC vs Camera -->
+                        <div class="mb-3 p-1 bg-slate-100 rounded-2xl grid grid-cols-2 gap-1 border border-slate-200/80">
+                            <button type="button" @click="setInputSource('hardware')"
+                                class="py-2 px-3 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-2"
+                                :class="inputSource === 'hardware' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'">
+                                <span>🔌</span>
+                                <span>Barcode Scanner / HP-to-PC</span>
+                            </button>
+                            <button type="button" @click="setInputSource('camera')"
+                                class="py-2 px-3 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-2"
+                                :class="inputSource === 'camera' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'">
+                                <span>🎥</span>
+                                <span>Kamera Webcam / HP Langsung</span>
                             </button>
                         </div>
 
@@ -56,30 +72,89 @@
                             </button>
                         </div>
 
-                        <!-- Camera Preview Box -->
-                        <div class="relative w-full bg-slate-950 rounded-2xl overflow-hidden min-h-[320px] flex items-center justify-center border border-slate-800">
-                            <div id="reader" class="w-full"></div>
-                            
-                            <div x-show="!cameraActive" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-950">
-                                <svg class="w-16 h-16 text-slate-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                                <p class="text-sm font-bold text-slate-300">Kamera Belum Aktif</p>
-                                <p class="text-xs text-slate-500 mt-1 max-w-xs">Klik tombol "Aktifkan Kamera" di atas untuk mulai memindai QR Code siswa atau guru</p>
+                        <!-- MODE 1: Hardware Scanner / HP Android Barcode-to-PC View -->
+                        <div x-show="inputSource === 'hardware'" class="space-y-4">
+                            <div @click="focusScannerInput()"
+                                 class="cursor-pointer rounded-2xl border-2 border-dashed p-6 transition"
+                                 :class="scannerFocused ? 'border-emerald-400 bg-emerald-50/60' : 'border-amber-400 bg-amber-50/70'">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow-xs shrink-0"
+                                             :class="scannerFocused ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'">
+                                            <span x-text="scannerFocused ? '📡' : '🖱️'"></span>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-black"
+                                               :class="scannerFocused ? 'text-emerald-950' : 'text-amber-950'"
+                                               x-text="scannerFocused ? 'Scanner Siap — Silakan Scan Kartu / Barcode' : 'Fokus Input Lepas — Klik Kotak Ini untuk Mengaktifkan'">
+                                            </p>
+                                            <p class="text-xs font-medium mt-0.5"
+                                               :class="scannerFocused ? 'text-emerald-800' : 'text-amber-800'">
+                                                Alat Taffware / aplikasi HP otomatis mengirim kode + tombol Enter ke kolom di bawah.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <label @click.stop class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer shrink-0 select-none">
+                                        <input type="checkbox" x-model="autoFocusLock" @change="if (autoFocusLock) focusScannerInput()" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <span>Kunci Fokus Otomatis</span>
+                                    </label>
+                                </div>
+
+                                <form @submit.prevent="submitManualNis()" class="flex flex-col sm:flex-row gap-2.5">
+                                    <div class="relative flex-1">
+                                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                                        </div>
+                                        <input x-ref="scannerInput"
+                                               x-model="manualNis"
+                                               @focus="scannerFocused = true"
+                                               @blur="scannerFocused = false"
+                                               type="text"
+                                               autocomplete="off"
+                                               placeholder="Arahkan kursor / tembak barcode ke sini (NISN Siswa, GURU-1, Email)..."
+                                               class="w-full pl-11 pr-4 py-3.5 bg-white border-2 border-slate-200 rounded-xl text-sm sm:text-base font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition shadow-2xs"
+                                               autofocus>
+                                    </div>
+                                    <button type="submit" :disabled="loading" class="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-sm shrink-0">
+                                        <span x-text="loading ? 'Memproses...' : 'Proses Scan ↵'"></span>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Guide Card for Cara 1 (Android Barcode-to-PC & Taffware) -->
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
+                                <p class="font-extrabold text-slate-800 flex items-center gap-1.5">
+                                    <span>📱 Panduan Pakai HP Android sebagai Pengganti Taffware (Cara 1):</span>
+                                </p>
+                                <ol class="list-decimal list-inside space-y-1 text-[11px] font-medium text-slate-600">
+                                    <li>Install aplikasi <strong>Barcode to PC / Wireless Barcode Scanner</strong> di HP Android dan server/client-nya di Laptop (dalam 1 Wi-Fi / Bluetooth yang sama).</li>
+                                    <li>Pastikan pengaturan output scanner mengirim akhiran tombol <strong>Enter (CR/LF)</strong> setelah hasil scan.</li>
+                                    <li>Biarkan halaman ini terbuka di Laptop — dengan <strong>Kunci Fokus Otomatis</strong> aktif, setiap hasil scan dari HP langsung diproses tanpa perlu menyentuh mouse.</li>
+                                </ol>
                             </div>
                         </div>
 
-                        <!-- Manual / Barcode Scanner Input Form -->
-                        <div class="mt-6 pt-6 border-t border-slate-100">
-                            <form @submit.prevent="submitManualNis()" class="flex flex-col sm:flex-row gap-2">
-                                <div class="relative flex-1">
-                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                                    </div>
-                                    <input x-model="manualNis" type="text" placeholder="Masukkan / Barcode Scan (NISN Siswa, GURU-1, atau Email Guru)..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-red-500 focus:bg-white transition" autofocus>
+                        <!-- MODE 2: Camera Preview Box -->
+                        <div x-show="inputSource === 'camera'" style="display: none;">
+                            <div class="relative w-full bg-slate-950 rounded-2xl overflow-hidden min-h-[320px] flex items-center justify-center border border-slate-800">
+                                <div id="reader" class="w-full"></div>
+                                
+                                <div x-show="!cameraActive" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-950">
+                                    <svg class="w-16 h-16 text-slate-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    <p class="text-sm font-bold text-slate-300">Kamera Belum Aktif</p>
+                                    <p class="text-xs text-slate-500 mt-1 max-w-xs">Klik tombol "Aktifkan Kamera" di atas untuk mulai memindai QR Code siswa atau guru</p>
                                 </div>
-                                <button type="submit" :disabled="loading" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
-                                    <span x-text="loading ? 'Memproses...' : 'Proses Scan'"></span>
-                                </button>
-                            </form>
+                            </div>
+
+                            <!-- Fallback Manual Input in Camera Mode -->
+                            <div class="mt-4 pt-4 border-t border-slate-100">
+                                <form @submit.prevent="submitManualNis()" class="flex flex-col sm:flex-row gap-2">
+                                    <input x-model="manualNis" type="text" placeholder="Input manual NISN / GURU-1..." class="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-red-500 focus:bg-white transition">
+                                    <button type="submit" :disabled="loading" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-xl text-xs transition cursor-pointer">
+                                        <span x-text="loading ? 'Memproses...' : 'Proses Manual'"></span>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -309,6 +384,9 @@
     <script>
         function qrScannerApp() {
             return {
+                inputSource: 'hardware',
+                scannerFocused: true,
+                autoFocusLock: true,
                 cameraActive: false,
                 manualNis: '',
                 scanMode: 'masuk',
@@ -319,16 +397,54 @@
                 html5QrCode: null,
                 audioCtx: null,
 
+                focusScannerInput() {
+                    if (this.inputSource !== 'hardware') return;
+                    this.$nextTick(() => {
+                        if (this.$refs.scannerInput) {
+                            this.$refs.scannerInput.focus();
+                            this.scannerFocused = true;
+                        }
+                    });
+                },
+
+                setInputSource(source) {
+                    this.inputSource = source;
+                    this.lastScannedCode = '';
+                    this.lastScannedAt = 0;
+                    if (source === 'hardware') {
+                        if (this.cameraActive) {
+                            this.stopCamera();
+                        }
+                        this.focusScannerInput();
+                    }
+                },
+
                 setScanMode(mode) {
                     this.scanMode = mode;
                     this.lastScannedCode = '';
                     this.lastScannedAt = 0;
+                    this.focusScannerInput();
                 },
 
                 init() {
                     try {
                         this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     } catch (e) {}
+
+                    this.focusScannerInput();
+
+                    // Keep hardware barcode input ready when user triggers scan from Taffware / Android Barcode-to-PC
+                    document.addEventListener('keydown', (e) => {
+                        if (this.inputSource !== 'hardware' || !this.autoFocusLock) return;
+                        if (e.ctrlKey || e.metaKey || e.altKey) return;
+                        if (!e.key || e.key.length !== 1) return;
+                        const active = document.activeElement;
+                        const isEditable = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
+                        if (!isEditable && this.$refs.scannerInput) {
+                            this.$refs.scannerInput.focus();
+                            this.scannerFocused = true;
+                        }
+                    });
                 },
 
                 playBeep(success = true) {
@@ -386,14 +502,28 @@
                     if (this.html5QrCode) {
                         this.html5QrCode.stop().then(() => {
                             this.cameraActive = false;
+                        }).catch(() => {
+                            this.cameraActive = false;
                         });
                     }
                 },
 
                 submitManualNis() {
-                    if (!this.manualNis.trim()) return;
-                    this.processNis(this.manualNis);
+                    const trimmed = this.manualNis.trim();
                     this.manualNis = '';
+                    if (!trimmed) {
+                        this.focusScannerInput();
+                        return;
+                    }
+                    const now = Date.now();
+                    // Cooldown 5 seconds for duplicate hardware / barcode-to-PC scan bursts
+                    if (this.loading || (trimmed === this.lastScannedCode && (now - this.lastScannedAt) < 5000)) {
+                        this.focusScannerInput();
+                        return;
+                    }
+                    this.lastScannedCode = trimmed;
+                    this.lastScannedAt = now;
+                    this.processNis(trimmed);
                 },
 
                 async processNis(code) {
@@ -434,6 +564,7 @@
                         this.playBeep(false);
                     } finally {
                         this.loading = false;
+                        this.focusScannerInput();
                     }
                 },
 
